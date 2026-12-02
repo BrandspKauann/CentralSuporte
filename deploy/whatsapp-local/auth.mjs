@@ -57,6 +57,13 @@ export function openAuth(filename) {
     rememberPairID(id) {
       write('last-pair-id', id);
     },
+    pendingMessageResult() {
+      return read('message-result');
+    },
+    saveMessageResult(result) {
+      if (result) write('message-result', result);
+      else remove.run('message-result');
+    },
     close() {
       database.close();
     },

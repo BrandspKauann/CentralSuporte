@@ -48,6 +48,7 @@ const (
 )
 
 type whatsAppConnectionBody struct {
+	CanSend     bool   `json:"can_send,omitempty" doc:"True when the connected local device supports outbound messages."`
 	Available   bool   `json:"available" doc:"True when the dedicated WhatsApp connector is available."`
 	State       string `json:"state" enum:"unavailable,idle,pairing,connected" doc:"Current connection state."`
 	QR          string `json:"qr,omitempty" doc:"Temporary pairing PNG data URL. Visible only to the owner during an active pairing request."`
@@ -147,6 +148,7 @@ func RegisterHirayamaWhatsAppRoutes(api huma.API) {
 		Security:      sessionOnly,
 	}, s.pair)
 	s.registerConnector(api)
+	s.registerMessages(api, sessionOnly)
 }
 
 func (s *hirayamaWhatsApp) authorize(ctx context.Context) error {
@@ -156,7 +158,7 @@ func (s *hirayamaWhatsApp) authorize(ctx context.Context) error {
 	}
 	ec.Response().Header().Set("Cache-Control", "private, no-store")
 	if s.ownerID <= 0 || ec.Get("api_token") != nil || auth.SessionUserIDFromContext(ec) != s.ownerID {
-		return huma.Error403Forbidden("O pareamento está disponível para o responsável pelo WhatsApp.")
+		return huma.Error403Forbidden("Esta integração está disponível para o responsável pelo WhatsApp.")
 	}
 	return nil
 }

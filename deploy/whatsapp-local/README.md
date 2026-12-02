@@ -1,6 +1,6 @@
-# Pareamento local do WhatsApp da Hirayama
+# Conector local do WhatsApp da Hirayama
 
-O conector Docker roda no computador da Hirayama. O QR aparece na tela **Configurações → WhatsApp** da Central de Suporte. O conector usa Baileys 7.0.0 e mantém a autenticação do dispositivo vinculado no volume `hirayama-whatsapp-local-session`, junto ao identificador do último pedido atendido. A aplicação não registra conversas, contatos ou grupos, não chama rotas de envio e não importa histórico.
+O conector Docker roda no computador da Hirayama. O QR e o formulário de envio individual ficam em **Configurações → WhatsApp** da Central de Suporte. O conector usa Baileys 7.0.0 e guarda a sessão do dispositivo vinculado no volume `hirayama-whatsapp-local-session`. O envio usa essa mesma sessão. O conector não importa o histórico de mensagens.
 
 ## Iniciar o conector
 
@@ -13,3 +13,9 @@ Na pasta deste arquivo, execute `docker compose up -d --build`. O contêiner nã
 Na Central, entre com a conta autorizada, abra **Configurações → WhatsApp** e clique em **Gerar QR Code**. No telefone, abra o WhatsApp, entre em **Dispositivos conectados** e escaneie o QR. O pedido dura até dois minutos. Cada QR fica disponível por no máximo 45 segundos e só é enviado ao servidor dentro da janela ativa.
 
 Para encerrar o conector e conservar a sessão, execute `docker compose stop`. Se o vínculo for revogado pelo WhatsApp, o conector interrompe a reconexão automática e mantém o volume para verificação.
+
+## Enviar uma mensagem
+
+Com o WhatsApp conectado, abra **Configurações → WhatsApp** na conta autorizada. Informe o número com código do país e DDD, digite a mensagem e confira o destino antes de enviar. Mantenha o Docker rodando até a confirmação.
+
+O aceite do WhatsApp confirma que o servidor recebeu o envio. A confirmação de leitura ocorre na conversa do WhatsApp. Se o envio ficar sem confirmação, confira a conversa antes de repetir para evitar uma mensagem duplicada.

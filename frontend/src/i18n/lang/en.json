@@ -124,7 +124,29 @@
         "connected": "WhatsApp is connected.",
         "scan": "On your phone, open WhatsApp and select Linked devices, then Link a device. Scan the code shown here.",
         "qrAlt": "One-time code to link WhatsApp",
-        "expired": "The pairing window ended. Generate a new QR code to try again."
+        "expired": "The pairing window ended. Generate a new QR code to try again.",
+        "send": {
+          "heading": "Send a WhatsApp message",
+          "connectorUnavailable": "Message sending is unavailable on this connector.",
+          "recipient": "Recipient",
+          "phoneHelp": "Enter the complete number, including the country code.",
+          "message": "Message",
+          "messageHelp": "Use up to 2,000 characters.",
+          "submit": "Send message",
+          "sendTo": "Send to +{phone}",
+          "submitting": "Requesting the send.",
+          "checking": "Checking send status.",
+          "queued": "Message queued.",
+          "sending": "Waiting for confirmation from WhatsApp.",
+          "accepted": "WhatsApp accepted the message.",
+          "rejected": "The message was rejected.",
+          "uncertain": "WhatsApp could not confirm this message. Check the WhatsApp conversation before trying again.",
+          "checkNeeded": "The send status is unavailable. Check the status or the WhatsApp conversation before trying again.",
+          "invalid": "The message could not be queued. Check the recipient and message.",
+          "busy": "Another message was requested recently. Wait a moment before sending.",
+          "checkStatus": "Check send status",
+          "newMessage": "Write another message"
+        }
       },
       "bots": {
         "title": "Bot Users",

@@ -1,5 +1,5 @@
 import {queryOptions} from '@tanstack/vue-query'
-import {whatsappConnection, whatsappPair} from '@/client/generated'
+import {whatsappConnection, whatsappMessageCreate, whatsappMessageStatus, whatsappPair} from '@/client/generated'
 import {ApiError} from '@/client/problem'
 
 export function isWhatsAppAccessDenied(error: unknown) {
@@ -15,6 +15,19 @@ export async function requestWhatsAppQr(signal: AbortSignal) {
 }
 
 export type WhatsAppConnection = Awaited<ReturnType<typeof readWhatsAppConnection>>
+
+export async function requestWhatsAppMessage(requestId: string, phone: string, text: string, signal: AbortSignal) {
+	return (await whatsappMessageCreate({
+		body: {request_id: requestId, phone, text},
+		signal,
+	})).data
+}
+
+export async function readWhatsAppMessage(requestId: string, signal: AbortSignal) {
+	return (await whatsappMessageStatus({path: {request_id: requestId}, signal})).data
+}
+
+export type WhatsAppMessage = Awaited<ReturnType<typeof readWhatsAppMessage>>
 
 export function whatsAppSettingsAccessQuery(userId: number | undefined) {
 	return queryOptions({

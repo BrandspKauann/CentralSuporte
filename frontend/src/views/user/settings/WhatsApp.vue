@@ -33,6 +33,12 @@
 		>
 			{{ t('user.settings.whatsapp.check') }}
 		</XButton>
+		<WhatsAppSendMessage
+			:key="authStore.info?.id"
+			:connected="state === 'connected'"
+			:can-send="canSendMessage"
+			:owner-id="authStore.info?.id"
+		/>
 	</Card>
 </template>
 
@@ -40,6 +46,7 @@
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import XButton from '@/components/input/Button.vue'
+import WhatsAppSendMessage from './WhatsAppSendMessage.vue'
 import {
 	isWhatsAppAccessDenied,
 	readWhatsAppConnection,
@@ -65,6 +72,7 @@ useTitle(() => t('user.settings.whatsapp.title'))
 const authStore = useAuthStore()
 const state = ref<keyof typeof statusMessages>('checking')
 const qr = ref('')
+const canSendMessage = ref(false)
 const maximumPairingTime = 120_000
 const maximumQrAge = 45_000
 const qrPrefix = 'data:image/png;base64,'
@@ -104,6 +112,7 @@ function showError(error: unknown, signal: AbortSignal) {
 
 function showConnection(connection: WhatsAppConnection) {
 	clearPairing()
+	canSendMessage.value = connection.can_send === true
 	state.value = !connection.available
 		? 'unavailable'
 		: connection.state === 'connected' ? 'connected' : 'idle'
@@ -112,6 +121,7 @@ function showConnection(connection: WhatsAppConnection) {
 async function checkConnection() {
 	const signal = newOperation()
 	state.value = 'checking'
+	canSendMessage.value = false
 	try {
 		const connection = await readWhatsAppConnection(signal)
 		if (!signal.aborted) showConnection(connection)

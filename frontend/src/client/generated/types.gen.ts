@@ -4071,6 +4071,10 @@ export type WhatsAppConnectionBody = {
      */
     available?: boolean;
     /**
+     * True when the connected local device supports outbound messages.
+     */
+    can_send?: boolean;
+    /**
      * Temporary pairing PNG data URL. Visible only to the owner during an active pairing request.
      */
     qr?: string;
@@ -4082,6 +4086,40 @@ export type WhatsAppConnectionBody = {
      * Current connection state.
      */
     state?: 'unavailable' | 'idle' | 'pairing' | 'connected';
+};
+
+export type WhatsAppMessageCreateInputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * International number including the country code, digits only.
+     */
+    phone?: string;
+    /**
+     * Client-generated UUID v4. Retry only with the same recipient and content.
+     */
+    request_id?: string;
+    /**
+     * The exact text to send to this WhatsApp number.
+     */
+    text?: string;
+};
+
+export type WhatsAppMessageStatusOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * The idempotency key of the original request.
+     */
+    request_id?: string;
+    /**
+     * Accepted means acknowledged by the WhatsApp server. Uncertain must never be resent automatically.
+     */
+    state?: 'queued' | 'sending' | 'accepted' | 'rejected' | 'uncertain';
 };
 
 export type ApiTokenWritable = {
@@ -5868,6 +5906,10 @@ export type WhatsAppConnectionBodyWritable = {
      */
     available?: boolean;
     /**
+     * True when the connected local device supports outbound messages.
+     */
+    can_send?: boolean;
+    /**
      * Temporary pairing PNG data URL. Visible only to the owner during an active pairing request.
      */
     qr?: string;
@@ -5879,6 +5921,32 @@ export type WhatsAppConnectionBodyWritable = {
      * Current connection state.
      */
     state?: 'unavailable' | 'idle' | 'pairing' | 'connected';
+};
+
+export type WhatsAppMessageCreateInputBodyWritable = {
+    /**
+     * International number including the country code, digits only.
+     */
+    phone?: string;
+    /**
+     * Client-generated UUID v4. Retry only with the same recipient and content.
+     */
+    request_id?: string;
+    /**
+     * The exact text to send to this WhatsApp number.
+     */
+    text?: string;
+};
+
+export type WhatsAppMessageStatusOutputBodyWritable = {
+    /**
+     * The idempotency key of the original request.
+     */
+    request_id?: string;
+    /**
+     * Accepted means acknowledged by the WhatsApp server. Uncertain must never be resent automatically.
+     */
+    state?: 'queued' | 'sending' | 'accepted' | 'rejected' | 'uncertain';
 };
 
 export type AdminInviteLinksListData = {
@@ -6741,6 +6809,61 @@ export type WhatsappConnectionResponses = {
 };
 
 export type WhatsappConnectionResponse = WhatsappConnectionResponses[keyof WhatsappConnectionResponses];
+
+export type WhatsappMessageCreateData = {
+    body: WhatsAppMessageCreateInputBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/integrations/whatsapp/messages';
+};
+
+export type WhatsappMessageCreateErrors = {
+    /**
+     * Error
+     */
+    default: VikunjaErrorModel;
+};
+
+export type WhatsappMessageCreateError = WhatsappMessageCreateErrors[keyof WhatsappMessageCreateErrors];
+
+export type WhatsappMessageCreateResponses = {
+    /**
+     * Accepted
+     */
+    202: WhatsAppMessageStatusOutputBody;
+};
+
+export type WhatsappMessageCreateResponse = WhatsappMessageCreateResponses[keyof WhatsappMessageCreateResponses];
+
+export type WhatsappMessageStatusData = {
+    body?: never;
+    path: {
+        /**
+         * The same UUID v4 used to enqueue the send.
+         */
+        request_id: string;
+    };
+    query?: never;
+    url: '/integrations/whatsapp/messages/{request_id}';
+};
+
+export type WhatsappMessageStatusErrors = {
+    /**
+     * Error
+     */
+    default: VikunjaErrorModel;
+};
+
+export type WhatsappMessageStatusError = WhatsappMessageStatusErrors[keyof WhatsappMessageStatusErrors];
+
+export type WhatsappMessageStatusResponses = {
+    /**
+     * OK
+     */
+    200: WhatsAppMessageStatusOutputBody;
+};
+
+export type WhatsappMessageStatusResponse = WhatsappMessageStatusResponses[keyof WhatsappMessageStatusResponses];
 
 export type WhatsappPairData = {
     body?: never;

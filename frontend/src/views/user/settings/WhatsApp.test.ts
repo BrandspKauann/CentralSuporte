@@ -8,6 +8,8 @@ import WhatsApp from './WhatsApp.vue'
 const api = vi.hoisted(() => ({
 	whatsappConnection: vi.fn(),
 	whatsappPair: vi.fn(),
+	whatsappMessageCreate: vi.fn(),
+	whatsappMessageStatus: vi.fn(),
 }))
 vi.mock('@/client/generated', () => api)
 vi.mock('@/composables/useTitle', () => ({useTitle: vi.fn()}))
@@ -37,6 +39,8 @@ beforeEach(() => {
 	vi.useFakeTimers({toFake: ['Date', 'setTimeout', 'clearTimeout']})
 	api.whatsappConnection.mockReset()
 	api.whatsappConnection.mockResolvedValue({data: pairing})
+	api.whatsappMessageCreate.mockReset()
+	api.whatsappMessageStatus.mockReset()
 	api.whatsappPair.mockReset()
 	api.whatsappPair.mockResolvedValue({data: pairing})
 })
@@ -108,5 +112,54 @@ describe('WhatsApp settings', () => {
 		wrapper = undefined
 		await vi.advanceTimersByTimeAsync(4_000)
 		expect(api.whatsappConnection).toHaveBeenCalledTimes(callsBeforeUnmount)
+	})
+
+	it('sends once to the displayed number and waits for WhatsApp confirmation', async () => {
+		api.whatsappConnection.mockResolvedValueOnce({data: {available: true, state: 'connected', can_send: true}})
+		api.whatsappMessageCreate.mockImplementationOnce(async ({body}) => ({
+			data: {request_id: body.request_id, state: 'queued'},
+		}))
+		api.whatsappMessageStatus.mockImplementationOnce(async ({path}) => ({
+			data: {request_id: path.request_id, state: 'accepted'},
+		}))
+
+		const view = await mountSettings()
+		await view.get('#whatsapp-recipient').setValue('+55 (11) 99999-0000')
+		await view.get('#whatsapp-message').setValue('  A mensagem revisada.  ')
+		expect(view.get('button[type="submit"]').text()).toBe('Send to +5511999990000')
+		await view.get('form').trigger('submit')
+		await flushPromises()
+		expect(view.text()).toContain(en.user.settings.whatsapp.send.queued)
+		expect(view.text()).not.toContain(en.user.settings.whatsapp.send.accepted)
+		expect(view.find('form').exists()).toBe(false)
+
+		await vi.advanceTimersByTimeAsync(2_500)
+		expect(view.text()).toContain(en.user.settings.whatsapp.send.accepted)
+		expect(api.whatsappMessageCreate).toHaveBeenCalledTimes(1)
+		expect(api.whatsappMessageCreate.mock.calls[0][0].body).toMatchObject({
+			phone: '5511999990000',
+			text: '  A mensagem revisada.  ',
+		})
+	})
+
+	it('checks the same message after an interrupted response without sending again', async () => {
+		api.whatsappConnection.mockResolvedValueOnce({data: {available: true, state: 'connected', can_send: true}})
+		api.whatsappMessageCreate.mockRejectedValueOnce(new Error('connection dropped'))
+		api.whatsappMessageStatus.mockImplementationOnce(async ({path}) => ({
+			data: {request_id: path.request_id, state: 'uncertain'},
+		}))
+
+		const view = await mountSettings()
+		await view.get('#whatsapp-recipient').setValue('+5511999990000')
+		await view.get('#whatsapp-message').setValue('Mensagem revisada.')
+		await view.get('form').trigger('submit')
+		await vi.advanceTimersByTimeAsync(2_500)
+		expect(view.text()).toContain(en.user.settings.whatsapp.send.uncertain)
+		expect(view.find('form').exists()).toBe(false)
+		expect(api.whatsappMessageStatus.mock.calls[0][0].path.request_id)
+			.toBe(api.whatsappMessageCreate.mock.calls[0][0].body.request_id)
+		await vi.advanceTimersByTimeAsync(5_000)
+		expect(api.whatsappMessageCreate).toHaveBeenCalledTimes(1)
+		expect(api.whatsappMessageStatus).toHaveBeenCalledTimes(1)
 	})
 })

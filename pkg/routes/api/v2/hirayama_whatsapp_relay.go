@@ -24,6 +24,7 @@ import (
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/base64"
+	"errors"
 	"net/http"
 	"strconv"
 	"time"
@@ -44,21 +45,30 @@ const (
 const HirayamaWhatsAppConnectorPath = GroupPrefix + hirayamaWhatsAppConnectorRoute
 
 type whatsAppConnectorRelay struct {
-	keyHash [sha256.Size]byte
-	aead    cipher.AEAD
+	keyHash               [sha256.Size]byte
+	aead                  cipher.AEAD
+	messageCipher         cipher.AEAD
+	messageFingerprintKey [sha256.Size]byte
 }
 
 type whatsAppConnectorInput struct {
 	Body struct {
-		State       string `json:"state" enum:"open,connecting,close" doc:"Device connection state."`
-		RequestID   string `json:"request_id,omitempty" maxLength:"22" doc:"The opaque identifier of the active pairing request."`
-		QR          string `json:"qr,omitempty" maxLength:"262166" doc:"Temporary pairing image in base64 PNG format."`
-		QRExpiresAt string `json:"qr_expires_at,omitempty" format:"date-time" doc:"Absolute expiration time of the image."`
+		CanSend        bool                            `json:"can_send,omitempty" doc:"The connected device supports outbound messaging."`
+		AcceptMessages bool                            `json:"accept_messages,omitempty" doc:"Accept one new send only if the device is idle."`
+		MessageResult  *whatsAppConnectorMessageResult `json:"message_result,omitempty" doc:"Report the outcome of a previously claimed message."`
+		State          string                          `json:"state" enum:"open,connecting,close" doc:"Device connection state."`
+		RequestID      string                          `json:"request_id,omitempty" maxLength:"22" doc:"The opaque identifier of the active pairing request."`
+		QR             string                          `json:"qr,omitempty" maxLength:"262166" doc:"Temporary pairing image in base64 PNG format."`
+		QRExpiresAt    string                          `json:"qr_expires_at,omitempty" format:"date-time" doc:"Absolute expiration time of the image."`
 	}
 }
 
 type whatsAppConnectorOutput struct {
-	Body map[string]string
+	Body struct {
+		RequestID string                    `json:"request_id,omitempty"`
+		PairUntil string                    `json:"pair_until,omitempty"`
+		Message   *whatsAppConnectorMessage `json:"message,omitempty"`
+	}
 }
 
 func newWhatsAppConnectorRelay(key string) *whatsAppConnectorRelay {
@@ -68,16 +78,29 @@ func newWhatsAppConnectorRelay(key string) *whatsAppConnectorRelay {
 
 	// The connector secret is generated randomly. Separate the storage key
 	// from the HTTP authentication credentials.
-	storageKey := sha256.Sum256([]byte("hirayama-whatsapp-relay-qr-v1\x00" + key))
-	block, err := aes.NewCipher(storageKey[:])
+	qrCipher := newWhatsAppRelayCipher(sha256.Sum256([]byte("hirayama-whatsapp-relay-qr-v1\x00" + key)))
+	messageCipher := newWhatsAppRelayCipher(sha256.Sum256([]byte("hirayama-whatsapp-message-v1\x00" + key)))
+	if qrCipher == nil || messageCipher == nil {
+		return nil
+	}
+	return &whatsAppConnectorRelay{
+		keyHash:               sha256.Sum256([]byte(key)),
+		aead:                  qrCipher,
+		messageCipher:         messageCipher,
+		messageFingerprintKey: sha256.Sum256([]byte("hirayama-whatsapp-message-fingerprint-v1\x00" + key)),
+	}
+}
+
+func newWhatsAppRelayCipher(key [sha256.Size]byte) cipher.AEAD {
+	block, err := aes.NewCipher(key[:])
 	if err != nil {
 		return nil
 	}
-	aead, err := cipher.NewGCMWithRandomNonce(block)
+	result, err := cipher.NewGCMWithRandomNonce(block)
 	if err != nil {
 		return nil
 	}
-	return &whatsAppConnectorRelay{keyHash: sha256.Sum256([]byte(key)), aead: aead}
+	return result
 }
 
 func (s *hirayamaWhatsApp) registerConnector(api huma.API) {
@@ -122,9 +145,21 @@ func (s *hirayamaWhatsApp) syncConnector(ctx context.Context, in *whatsAppConnec
 			return nil, huma.Error422UnprocessableEntity("Código de pareamento inválido.")
 		}
 	}
+	if report := in.Body.MessageResult; report != nil {
+		err := models.CompleteHirayamaWhatsAppMessage(ctx, report.RequestID, report.State)
+		if errors.Is(err, models.ErrHirayamaWhatsAppMessageNotClaimed) {
+			return nil, huma.Error409Conflict("Envio não está em andamento.")
+		}
+		if err != nil {
+			return nil, huma.Error503ServiceUnavailable("Não foi possível registrar o resultado do envio.")
+		}
+	}
 	state, err := models.UpdateHirayamaWhatsAppRelay(ctx, func(state *models.HirayamaWhatsAppRelay, now time.Time) bool {
 		state.WorkerAt = now
 		state.WorkerState = in.Body.State
+		if in.Body.State == "open" && in.Body.CanSend {
+			state.WorkerState = whatsAppSendWorkerState
+		}
 		if in.Body.State == "open" || !whatsAppPairActive(*state, now) {
 			state.RequestID, state.SealedQR = "", ""
 			state.PairUntil, state.QRExpiresAt = time.Time{}, time.Time{}
@@ -146,10 +181,17 @@ func (s *hirayamaWhatsApp) syncConnector(ctx context.Context, in *whatsAppConnec
 		return nil, huma.Error503ServiceUnavailable("O conector está temporariamente indisponível.")
 	}
 
-	out := &whatsAppConnectorOutput{Body: map[string]string{}}
-	if whatsAppPairActive(state, time.Now()) {
-		out.Body["request_id"] = state.RequestID
-		out.Body["pair_until"] = state.PairUntil.UTC().Format(time.RFC3339)
+	out := &whatsAppConnectorOutput{}
+	now := time.Now()
+	if whatsAppPairActive(state, now) {
+		out.Body.RequestID = state.RequestID
+		out.Body.PairUntil = state.PairUntil.UTC().Format(time.RFC3339)
+	}
+	if in.Body.MessageResult == nil && in.Body.AcceptMessages && whatsAppCanSend(state, now) {
+		out.Body.Message, err = s.connector.claimMessage(ctx)
+		if err != nil {
+			return nil, huma.Error503ServiceUnavailable("Não foi possível preparar o envio em andamento.")
+		}
 	}
 	return out, nil
 }
@@ -162,7 +204,7 @@ func whatsAppRelayAvailability(state models.HirayamaWhatsAppRelay, now time.Time
 	if !state.WorkerAt.After(now.Add(-whatsAppConnectorFreshness)) {
 		return "unavailable"
 	}
-	if state.WorkerState == "open" {
+	if state.WorkerState == "open" || state.WorkerState == whatsAppSendWorkerState {
 		return "connected"
 	}
 	if whatsAppPairActive(state, now) {
@@ -174,6 +216,7 @@ func whatsAppRelayAvailability(state models.HirayamaWhatsAppRelay, now time.Time
 func (s *whatsAppConnectorRelay) ownerResponse(state models.HirayamaWhatsAppRelay) *whatsAppConnectionOutput {
 	now := time.Now()
 	out := whatsAppResponse(whatsAppRelayAvailability(state, now))
+	out.Body.CanSend = whatsAppCanSend(state, now)
 	if out.Body.State != "pairing" || !state.QRExpiresAt.After(now) || state.SealedQR == "" {
 		return out
 	}
