@@ -275,7 +275,8 @@ func RegisterRoutes(e *echo.Echo) {
 				// not doing this would break the caldav implementation.
 				// Feed readers are server-side and don't need CORS either.
 				p := context.Path()
-				return strings.HasPrefix(p, "/dav") || strings.HasPrefix(p, "/feeds")
+				return strings.HasPrefix(p, "/dav") || strings.HasPrefix(p, "/feeds") ||
+					context.Request().URL.Path == apiv2.HirayamaWhatsAppConnectorPath
 			},
 		}))
 	}
@@ -345,6 +346,9 @@ var unauthenticatedAPIPaths = map[string]bool{
 	// Atom feed (a Huma op) authenticates itself with HTTP Basic auth (a
 	// feeds-scoped API token), like its /feeds counterpart, not a JWT.
 	"/api/v2/notifications.atom": true,
+
+	// The dedicated WhatsApp connector authenticates with its own service key.
+	apiv2.HirayamaWhatsAppConnectorPath: true,
 
 	// WebSocket upgrade (a raw echo route — OpenAPI can't model WebSockets);
 	// it authenticates via its first message, so the upgrade needs no JWT.

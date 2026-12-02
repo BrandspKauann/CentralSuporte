@@ -1,0 +1,23 @@
+name: hirayama-whatsapp-local
+
+services:
+  pairing:
+    build: .
+    secrets:
+      - hirayama_whatsapp_connector_key
+    volumes:
+      - session:/state
+    init: true
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+
+secrets:
+  hirayama_whatsapp_connector_key:
+    file: "${HIRAYAMA_WHATSAPP_CONNECTOR_KEY_FILE:?Caminho absoluto do arquivo protegido com a chave da Central}"
+
+volumes:
+  session:
+    name: hirayama-whatsapp-local-session

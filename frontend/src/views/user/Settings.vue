@@ -8,10 +8,12 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
+import {useQuery} from '@tanstack/vue-query'
 import {useTitle} from '@/composables/useTitle'
 import {useConfigStore} from '@/stores/config'
 import {useAuthStore} from '@/stores/auth'
 import {canLinkAccounts} from '@/helpers/canLinkAccounts'
+import {whatsAppSettingsAccessQuery} from '@/client/queries/whatsapp'
 
 import SideNavShell from '@/components/misc/SideNavShell.vue'
 
@@ -20,6 +22,7 @@ useTitle(() => t('user.settings.title'))
 
 const configStore = useConfigStore()
 const authStore = useAuthStore()
+const {data: canAccessWhatsApp} = useQuery(computed(() => whatsAppSettingsAccessQuery(authStore.info?.id)))
 
 const migratorsEnabled = computed(() => configStore.migratorsEnabled)
 const isLocalUser = computed(() => authStore.info?.is_local_user)
@@ -68,6 +71,11 @@ const navigationItems = computed(() => {
 			title: t('user.settings.caldav.title'),
 			routeName: 'user.settings.caldav',
 			condition: configStore.caldav_enabled,
+		},
+		{
+			title: t('user.settings.whatsapp.title'),
+			routeName: 'user.settings.whatsapp',
+			condition: canAccessWhatsApp.value === true,
 		},
 		{
 			title: 'MCP',

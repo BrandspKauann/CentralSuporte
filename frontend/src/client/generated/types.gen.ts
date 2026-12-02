@@ -4061,6 +4061,29 @@ export type Webhook = {
     readonly user_id?: number;
 };
 
+export type WhatsAppConnectionBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * True when the dedicated WhatsApp connector is available.
+     */
+    available?: boolean;
+    /**
+     * Temporary pairing PNG data URL. Visible only to the owner during an active pairing request.
+     */
+    qr?: string;
+    /**
+     * UTC deadline after which the Central stops displaying the QR; the provider may expire it sooner.
+     */
+    qr_expires_at?: string;
+    /**
+     * Current connection state.
+     */
+    state?: 'unavailable' | 'idle' | 'pairing' | 'connected';
+};
+
 export type ApiTokenWritable = {
     /**
      * The date when this key expires.
@@ -5839,6 +5862,25 @@ export type WebhookWritable = {
     target_url?: string;
 };
 
+export type WhatsAppConnectionBodyWritable = {
+    /**
+     * True when the dedicated WhatsApp connector is available.
+     */
+    available?: boolean;
+    /**
+     * Temporary pairing PNG data URL. Visible only to the owner during an active pairing request.
+     */
+    qr?: string;
+    /**
+     * UTC deadline after which the Central stops displaying the QR; the provider may expire it sooner.
+     */
+    qr_expires_at?: string;
+    /**
+     * Current connection state.
+     */
+    state?: 'unavailable' | 'idle' | 'pairing' | 'connected';
+};
+
 export type AdminInviteLinksListData = {
     body?: never;
     path?: never;
@@ -6674,6 +6716,56 @@ export type InfoResponses = {
 };
 
 export type InfoResponse = InfoResponses[keyof InfoResponses];
+
+export type WhatsappConnectionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/integrations/whatsapp';
+};
+
+export type WhatsappConnectionErrors = {
+    /**
+     * Error
+     */
+    default: VikunjaErrorModel;
+};
+
+export type WhatsappConnectionError = WhatsappConnectionErrors[keyof WhatsappConnectionErrors];
+
+export type WhatsappConnectionResponses = {
+    /**
+     * OK
+     */
+    200: WhatsAppConnectionBody;
+};
+
+export type WhatsappConnectionResponse = WhatsappConnectionResponses[keyof WhatsappConnectionResponses];
+
+export type WhatsappPairData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/integrations/whatsapp/pair';
+};
+
+export type WhatsappPairErrors = {
+    /**
+     * Error
+     */
+    default: VikunjaErrorModel;
+};
+
+export type WhatsappPairError = WhatsappPairErrors[keyof WhatsappPairErrors];
+
+export type WhatsappPairResponses = {
+    /**
+     * OK
+     */
+    200: WhatsAppConnectionBody;
+};
+
+export type WhatsappPairResponse = WhatsappPairResponses[keyof WhatsappPairResponses];
 
 export type InviteLinksCheckData = {
     body: InviteLinkCheckBodyWritable;

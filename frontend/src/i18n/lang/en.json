@@ -112,6 +112,20 @@
       "inviteTeams": "You will join: {teams}"
     },
     "settings": {
+      "whatsapp": {
+        "title": "WhatsApp",
+        "check": "Check connection",
+        "generate": "Generate QR code",
+        "checking": "Checking your WhatsApp connection.",
+        "unavailable": "The service is not available yet. Check the connection again in a moment.",
+        "denied": "Only the account responsible for this integration can connect WhatsApp.",
+        "idle": "Generate a QR code when your phone is ready.",
+        "pairing": "Waiting for the QR code.",
+        "connected": "WhatsApp is connected.",
+        "scan": "On your phone, open WhatsApp and select Linked devices, then Link a device. Scan the code shown here.",
+        "qrAlt": "One-time code to link WhatsApp",
+        "expired": "The pairing window ended. Generate a new QR code to try again."
+      },
       "bots": {
         "title": "Bot Users",
         "description": "Bot users are API-only users you own. They can be added to projects, assigned tasks, and authenticated with API tokens. They cannot log in interactively.",

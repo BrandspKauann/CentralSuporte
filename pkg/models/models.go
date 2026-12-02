@@ -78,6 +78,7 @@ func GetTables() []interface{} {
 		&UserInviteLink{},
 		&UserInviteLinkTeam{},
 		&CompletionMail{},
+		&HirayamaWhatsAppRelay{},
 	}
 }
 
